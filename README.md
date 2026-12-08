@@ -99,7 +99,7 @@ The domain then shows **Pending** while Resend checks the records.
 **Manual setup** works with any DNS host, and keeps Resend out of your DNS settings. The second site's domain also carried its website, a game server, downloads and certificates, and had a strict DMARC record and an old "no DKIM" record from when it sent no email. So each existing record was checked before anything changed.
 
 **The records can differ between domains.** The second site, added later, was asked for different records from the first:
-- two **CNAME** records, `send` and `rsend`, pointing at Resend's own hosts;
+- two **CNAME** records, `send` and `rsend`, pointing at Resend's own hosts (`rsend` carries the return address that bounces go to);
 - the **DKIM** TXT record at `resend._domainkey`.
 
 Copy exactly what Resend lists for your domain. In Cloudflare, open your domain, then **DNS**, then **Records**:
@@ -147,6 +147,7 @@ Public DNS showed the record within 15 seconds.
 - **`p=none` only reports; it never blocks mail.** It's the usual place to start.
 - Resend suggests moving to `p=quarantine`, then `p=reject`, once all your real mail passes. Its DMARC page also shows how to add a `rua` address for reports.
 - **Already have a strict DMARC record?** Keep it, and don't add a second one: a domain can have only one. A domain set up to send no email, with DMARC `p=reject` (and even strict DKIM alignment, `adkim=s`) and SPF `-all` on the main domain, still worked here. DMARC passes on Resend's DKIM signature, which is made with your own domain, and Resend's SPF lives on the `send` subdomain.
+- **An old "no DKIM" record can stay too.** A domain that sent no email may have one at `_domainkey.example.com`. A DKIM check looks up only `<selector>._domainkey.example.com`, here `resend._domainkey.example.com`, so it never reads the old one. Resend verified the domain with it still in place. Removing it is optional.
 
 ---
 
@@ -294,6 +295,11 @@ Add one document by hand. In the Firebase console, open **Firestore Database**, 
 
 - **`state: "ERROR"`:** the `error` field says why, such as a bad address or a sender on a domain that isn't verified.
 - **No `delivery` field after a minute:** check the function's logs in the Firebase console, under **Functions**.
+
+**Check that the email passed,** especially if your domain has a strict DMARC record (**Section 6**). In Gmail, open the message, choose the three dots at the top right of the message, then **Show original**. It opens in a new tab.
+- **Went well:** **SPF: PASS**, **DKIM: 'PASS'** with your own domain, and **DMARC: 'PASS'**. One site got all three with a strict DMARC record (`p=reject`, `adkim=s`, `aspf=s`) and SPF `-all` on the main domain left unchanged. Its email landed in the inbox one second after sending.
+- **The Return-Path** shows Resend's subdomain, such as `rsend.example.com`. That's expected: it's where bounces go.
+- **DKIM or DMARC says FAIL:** check the DKIM record holds the whole key (**Section 4**), and that the `from` address is on your verified domain.
 
 Once it works, have your app create documents in `mail` the same way.
 
