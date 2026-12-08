@@ -92,7 +92,32 @@ Within about a minute, public DNS showed:
 
 The domain then shows **Pending** while Resend checks the records.
 
-**Manual setup** works with any DNS host: copy each record Resend lists into your DNS host's records, exactly.
+**Manual setup** works with any DNS host, and keeps Resend out of your DNS settings. A second site chose it for two reasons:
+- **Auto configure gives Resend write access** to your domain's whole DNS zone.
+- **The records could be checked first** against what was already there, including a strict DMARC record.
+
+**The records can differ between domains.** The second site, added later, was asked for different records from the first:
+- two **CNAME** records, `send` and `rsend`, pointing at Resend's own hosts;
+- the **DKIM** TXT record at `resend._domainkey`.
+
+Copy exactly what Resend lists for your domain. In Cloudflare, open your domain, then **DNS**, then **Records**:
+1. **Add record:** type **CNAME**, name `send`, and the target Resend shows. **Click the orange cloud so it reads DNS only,** then **Save**.
+2. Do the same for `rsend`.
+3. **Add record:** type **TXT**, name `resend._domainkey`, and the whole DKIM key as its content.
+   > **The key looks cut short on Resend's page,** ending in `[...]`. Use the page's copy button, which copies the whole key.
+
+**Check the records are public** before waiting on Resend. In PowerShell:
+
+```powershell
+Resolve-DnsName send.example.com -Type CNAME -Server 1.1.1.1
+Resolve-DnsName resend._domainkey.example.com -Type TXT -Server 1.1.1.1
+```
+
+- **Went well:** the CNAME check shows a row whose `NameHost` is the target Resend gave you, and the TXT check shows your key under `Strings`.
+- **Only an `SOA` row, with no `CNAME` or `TXT` row** (or the error `DNS name does not exist`): the record isn't there yet, or its name has a typo. Check it in Cloudflare.
+- **The window** can be closed afterwards.
+
+Resend showed **DNS verified** about 4 minutes later. Each record then turned from **Pending** to **Verified** over the next few minutes.
 
 ---
 
@@ -119,7 +144,7 @@ Public DNS showed the record within 15 seconds.
 
 - **`p=none` only reports; it never blocks mail.** It's the usual place to start.
 - Resend suggests moving to `p=quarantine`, then `p=reject`, once all your real mail passes. Its DMARC page also shows how to add a `rua` address for reports.
-- **If your domain had a "no email" DMARC record** from before, such as `p=reject` for a domain that sent nothing, replace it rather than adding a second one. A domain can have only one DMARC record.
+- **Already have a strict DMARC record?** Keep it, and don't add a second one: a domain can have only one. A domain set up to send no email, with DMARC `p=reject` (and even strict DKIM alignment, `adkim=s`) and SPF `-all` on the main domain, still worked here. DMARC passes on Resend's DKIM signature, which is made with your own domain, and Resend's SPF lives on the `send` subdomain.
 
 ---
 
