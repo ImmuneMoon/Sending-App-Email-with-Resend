@@ -79,7 +79,11 @@ In Resend, go to **Domains**, then **Add domain**.
 ## 4. Add the DNS Records
 Resend now shows the DNS records that prove you own the domain. If your DNS is at Cloudflare, it offers **Auto configure** or **Manual setup**.
 
-**Auto configure** is the quickest:
+**Which to choose:**
+- **Manual setup, if your domain carries anything else that matters,** such as your website, a server, downloads or certificates. Auto configure, which uses the Domain Connect standard, gives Resend **write access to your whole DNS zone**, and Resend's docs don't say how far that access reaches. Typing the records in yourself took about five minutes for three records, and lets you check each one first.
+- **Auto configure, for a domain that carries little else.** It's the quickest, and the first site here used it.
+
+**Auto configure:**
 1. Choose **Auto configure**.
 2. Sign in to Cloudflare, and approve Resend's request.
 3. Resend adds the records itself.
@@ -92,9 +96,7 @@ Within about a minute, public DNS showed:
 
 The domain then shows **Pending** while Resend checks the records.
 
-**Manual setup** works with any DNS host, and keeps Resend out of your DNS settings. A second site chose it for two reasons:
-- **Auto configure gives Resend write access** to your domain's whole DNS zone.
-- **The records could be checked first** against what was already there, including a strict DMARC record.
+**Manual setup** works with any DNS host, and keeps Resend out of your DNS settings. The second site's domain also carried its website, a game server, downloads and certificates, and had a strict DMARC record and an old "no DKIM" record from when it sent no email. So each existing record was checked before anything changed.
 
 **The records can differ between domains.** The second site, added later, was asked for different records from the first:
 - two **CNAME** records, `send` and `rsend`, pointing at Resend's own hosts;
