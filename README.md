@@ -132,7 +132,7 @@ It took **4 minutes** here. The domain's page lists the steps as they happen: **
 ---
 
 ## 6. Add DMARC by Hand
-Resend lists a **DMARC** record as **Recommended**, but **Auto configure didn't add it**. You can send without one, but large inbox providers expect one from bulk senders, so add it.
+Resend lists a **DMARC** record as **Recommended**, but **Auto configure didn't add it**. You can send without one, but large inbox providers expect one from bulk senders, so add it. **Add it before your first test email** (**Section 10**): without it, Gmail reports that email's DMARC as FAIL.
 
 In Cloudflare, open your domain, then **DNS**, then **Records**, then **Add record**:
 - **Type:** TXT.
@@ -299,7 +299,8 @@ Add one document by hand. In the Firebase console, open **Firestore Database**, 
 **Check that the email passed,** especially if your domain has a strict DMARC record (**Section 6**). In Gmail, open the message, choose the three dots at the top right of the message, then **Show original**. It opens in a new tab.
 - **Went well:** **SPF: PASS**, **DKIM: 'PASS'** with your own domain, and **DMARC: 'PASS'**. One site got all three with a strict DMARC record (`p=reject`, `adkim=s`, `aspf=s`) and SPF `-all` on the main domain left unchanged. Its email landed in the inbox one second after sending.
 - **The Return-Path** shows Resend's subdomain, such as `rsend.example.com`. That's expected: it's where bounces go.
-- **DKIM or DMARC says FAIL:** check the DKIM record holds the whole key (**Section 4**), and that the `from` address is on your verified domain.
+- **DMARC says FAIL, while SPF and DKIM pass:** usually there was no DMARC record yet when the email was sent. One site's test went out 40 minutes before its DMARC record did. In **Show original**, look at the raw `Authentication-Results` header: with no `dmarc=` entry in it, there was no record to check, and Gmail's summary shows that as FAIL. Add the record (**Section 6**), and check a later email the same way.
+- **DKIM says FAIL:** check the DKIM record holds the whole key (**Section 4**), and that the `from` address is on your verified domain.
 
 Once it works, have your app create documents in `mail` the same way.
 
